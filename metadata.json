@@ -1,0 +1,12 @@
+{
+  "name": "Trendy Gadgets Nairobi",
+  "description": "Premium tech and gadget store in Nairobi CBD. Future-forward electronics, security, and accessories with fast delivery and M-Pesa support.",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "E-commerce",
+    "Mobile Responsive",
+    "WhatsApp Integration"
+  ]
+}
