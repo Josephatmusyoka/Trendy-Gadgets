@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu, X, ShoppingCart, Search, User } from 'lucide-react';
+import { Menu, X, ShoppingCart, Search, User, LogOut, LayoutDashboard } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
 import { CATEGORIES } from '../constants';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Navbar() {
+  const { user, profile, isAdmin, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
@@ -21,6 +24,7 @@ export default function Navbar() {
   // Close menu on route change
   useEffect(() => {
     setIsOpen(false);
+    setIsUserMenuOpen(false);
   }, [location]);
 
   return (
@@ -73,6 +77,56 @@ export default function Navbar() {
               <ShoppingCart size={20} />
               <span className="absolute top-1 right-1 w-4 h-4 bg-indigo-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
             </button>
+            
+            {/* User Menu */}
+            {user ? (
+              <div className="relative">
+                <button 
+                  onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                  className="w-10 h-10 rounded-full border-2 border-indigo-100 flex items-center justify-center overflow-hidden hover:border-indigo-600 transition-all"
+                >
+                  {user.photoURL ? (
+                    <img src={user.photoURL} alt="" className="w-full h-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <User size={20} className="text-indigo-600" />
+                  )}
+                </button>
+                <AnimatePresence>
+                  {isUserMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                      className="absolute top-full right-0 w-56 mt-2 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 overflow-hidden"
+                    >
+                      <div className="px-4 py-3 border-b border-slate-50">
+                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest leading-none mb-1">Signed in as</p>
+                        <p className="text-sm font-black text-slate-900 truncate">{user.displayName || user.email}</p>
+                      </div>
+                      {isAdmin && (
+                        <Link to="/admin" className="flex items-center space-x-3 px-4 py-3 text-sm text-indigo-600 hover:bg-indigo-50 font-bold transition-all italic">
+                          <LayoutDashboard size={18} />
+                          <span>Admin Dashboard</span>
+                        </Link>
+                      )}
+                      <button 
+                        onClick={() => logout()}
+                        className="flex items-center space-x-3 px-4 py-3 text-sm text-red-500 hover:bg-red-50 w-full text-left font-bold transition-all italic"
+                      >
+                        <LogOut size={18} />
+                        <span>Sign Out</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <Link to="/login" className="flex items-center space-x-2 text-sm font-bold text-slate-900 bg-slate-50 px-4 py-2 rounded-xl hover:bg-indigo-600 hover:text-white transition-all shadow-sm">
+                <User size={18} />
+                <span className="hidden sm:inline italic">Sign In</span>
+              </Link>
+            )}
+
             <button
               className="md:hidden p-2 text-slate-600"
               onClick={() => setIsOpen(!isOpen)}

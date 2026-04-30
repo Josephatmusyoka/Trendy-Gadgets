@@ -1,9 +1,12 @@
 import { motion } from 'motion/react';
 import { ArrowRight, Zap, ShieldCheck, Truck, Star, PhoneCall } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CATEGORIES, PRODUCTS } from '../constants';
+import { CATEGORIES } from '../constants';
 import ProductCard from '../components/ProductCard';
 import * as LucideIcons from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { db, collection, getDocs, query, where, limit } from '../lib/firebase';
+import { Product } from '../types';
 
 const DynamicIcon = ({ name, className }: { name: string; className?: string }) => {
   const Icon = (LucideIcons as any)[name];
@@ -11,7 +14,24 @@ const DynamicIcon = ({ name, className }: { name: string; className?: string }) 
 };
 
 export default function Home() {
-  const hotDeals = PRODUCTS.filter(p => p.isHotDeals);
+  const [hotDeals, setHotDeals] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchHotDeals = async () => {
+      try {
+        const q = query(collection(db, 'products'), where('isHotDeals', '==', true), limit(4));
+        const snapshot = await getDocs(q);
+        const deals = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+        setHotDeals(deals);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchHotDeals();
+  }, []);
 
   return (
     <motion.div

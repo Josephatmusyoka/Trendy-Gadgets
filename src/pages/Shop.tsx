@@ -1,15 +1,39 @@
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { CATEGORIES, PRODUCTS } from '../constants';
+import { CATEGORIES } from '../constants';
 import ProductCard from '../components/ProductCard';
 import { ChevronRight, Filter, SlidersHorizontal } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { db, collection, getDocs, query, where } from '../lib/firebase';
+import { Product } from '../types';
 
 export default function Shop() {
   const { slug } = useParams<{ slug: string }>();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
   const category = CATEGORIES.find(c => c.slug === slug);
-  const products = slug === 'all' 
-    ? PRODUCTS 
-    : PRODUCTS.filter(p => p.category === slug);
+
+  useEffect(() => {
+    const fetchProducts = async () => {
+      setLoading(true);
+      try {
+        let q;
+        if (slug === 'all') {
+          q = collection(db, 'products');
+        } else {
+          q = query(collection(db, 'products'), where('category', '==', slug));
+        }
+        const snapshot = await getDocs(q);
+        const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+        setProducts(prods);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProducts();
+  }, [slug]);
 
   return (
     <motion.div

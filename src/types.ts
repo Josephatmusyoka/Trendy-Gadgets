@@ -1,3 +1,12 @@
+export interface UserProfile {
+  uid: string;
+  email: string;
+  displayName: string;
+  role: 'customer' | 'admin';
+  createdAt: string;
+  profileImage?: string;
+}
+
 export interface Category {
   id: string;
   name: string;

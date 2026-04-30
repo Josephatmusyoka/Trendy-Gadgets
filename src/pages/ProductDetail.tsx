@@ -1,18 +1,54 @@
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { PRODUCTS } from '../constants';
 import { formatPrice } from '../lib/utils';
 import { ShoppingCart, MessageCircle, Truck, ShieldCheck, ArrowLeft, Star, CheckCircle2 } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
+import { useState, useEffect } from 'react';
+import { db, doc, getDoc, query, collection, where, limit, getDocs } from '../lib/firebase';
+import { Product } from '../types';
 
 export default function ProductDetail() {
   const { id } = useParams<{ id: string }>();
-  const product = PRODUCTS.find(p => p.id === id);
+  const [product, setProduct] = useState<Product | null>(null);
+  const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchProductData = async () => {
+      if (!id) return;
+      setLoading(true);
+      try {
+        const docRef = doc(db, 'products', id);
+        const snapshot = await getDoc(docRef);
+        if (snapshot.exists()) {
+          const prod = { id: snapshot.id, ...snapshot.data() } as Product;
+          setProduct(prod);
+
+          // Fetch related products
+          const q = query(collection(db, 'products'), where('category', '==', prod.category), limit(5));
+          const relatedSnapshot = await getDocs(q);
+          const related = relatedSnapshot.docs
+            .map(doc => ({ id: doc.id, ...doc.data() } as Product))
+            .filter(p => p.id !== prod.id);
+          setRelatedProducts(related);
+        }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProductData();
+  }, [id]);
+
+  if (loading) {
+    return <div className="container mx-auto px-4 py-20 text-center font-black animate-pulse text-indigo-600 italic">FETCHING FUTURE GADGET...</div>;
+  }
 
   if (!product) {
     return (
       <div className="container mx-auto px-4 py-20 text-center">
-        <h2 className="text-3xl font-black text-slate-900 mb-6">Product Not Found</h2>
+        <h2 className="text-3xl font-black text-slate-900 mb-6 italic uppercase">Product Not Found</h2>
         <Link to="/category/all" className="inline-flex h-12 px-8 bg-indigo-600 text-white rounded-xl items-center justify-center font-bold">
           Back to Shop
         </Link>
@@ -20,7 +56,6 @@ export default function ProductDetail() {
     );
   }
 
-  const relatedProducts = PRODUCTS.filter(p => p.category === product.category && p.id !== product.id);
   const waUrl = `https://wa.me/254700000000?text=${encodeURIComponent(`Hello Trendy Gadgets, I'm interested in the ${product.name}.`)}`;
 
   return (

@@ -1,10 +1,29 @@
 import { motion } from 'motion/react';
 import { Zap, Tag, Gift, Timer, MessageCircle } from 'lucide-react';
-import { PRODUCTS } from '../constants';
 import ProductCard from '../components/ProductCard';
+import { useState, useEffect } from 'react';
+import { db, collection, getDocs, query, where } from '../lib/firebase';
+import { Product } from '../types';
 
 export default function Deals() {
-  const deals = PRODUCTS.filter(p => p.isHotDeals);
+  const [deals, setDeals] = useState<Product[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchDeals = async () => {
+      try {
+        const q = query(collection(db, 'products'), where('isHotDeals', '==', true));
+        const snapshot = await getDocs(q);
+        const prods = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
+        setDeals(prods);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchDeals();
+  }, []);
 
   return (
     <motion.div
